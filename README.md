@@ -170,4 +170,6 @@ make -f r5/Makefile -j$(nproc)
 ```
 
 Outputs are placed in `build-r5/out/` (`vkQuake2`, `ref_vk.so`, `ref_soft.so`, and `baseq2/gamex64.so`).
+The `cl_drawfps 1` console command shows the frames per second in the top right corner (`cl_drawfps 0` hides it; the setting is saved). `cl_maxfps` caps the frame rate (default 90), so use `cl_maxfps 999` to measure how fast the renderer can go.
+
 For R5 OS image packaging (cross-compilation, First-Start window, and `.hpkg` creation), see `distro/vkquake2/build-vkquake2.sh` in the R5OS repository.

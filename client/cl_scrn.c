@@ -60,6 +60,7 @@ cvar_t		*scr_graphheight;
 cvar_t		*scr_graphscale;
 cvar_t		*scr_graphshift;
 cvar_t		*scr_drawall;
+cvar_t		*cl_drawfps;
 
 extern cvar_t	*vid_hudscale;
 extern cvar_t	*vid_ref;
@@ -422,6 +423,7 @@ void SCR_Init (void)
 	scr_graphscale = Cvar_Get ("graphscale", "1", 0);
 	scr_graphshift = Cvar_Get ("graphshift", "0", 0);
 	scr_drawall = Cvar_Get ("scr_drawall", "0", 0);
+	cl_drawfps = Cvar_Get ("cl_drawfps", "0", CVAR_ARCHIVE);
 
 //
 // register our commands
@@ -448,6 +450,52 @@ void SCR_DrawNet (void)
 		return;
 
 	re.DrawPic (scr_vrect.x+64, scr_vrect.y, "net");
+}
+
+/*
+==============
+SCR_DrawFPS
+
+Frames per second in the top right corner when cl_drawfps is 1. The value
+is the average over about half a second, so it can be read. cl_maxfps caps
+the rate (default 90): set it higher to measure.
+==============
+*/
+void SCR_DrawFPS (void)
+{
+	static int	lastTime = 0;
+	static int	frames = 0;
+	static int	fps = 0;
+	int			now, x, y, scale;
+	char		text[16];
+
+	now = Sys_Milliseconds ();
+	frames++;
+	if (lastTime == 0 || now < lastTime)
+	{
+		lastTime = now;
+		frames = 0;
+	}
+	else if (now - lastTime >= 500)
+	{
+		fps = (int)(frames * 1000.0f / (now - lastTime) + 0.5f);
+		lastTime = now;
+		frames = 0;
+	}
+
+	if (!cl_drawfps->value)
+		return;
+
+	Com_sprintf (text, sizeof(text), "%i fps", fps);
+	scale = (int)vid_hudscale->value;
+	if (scale < 1)
+		scale = 1;
+	x = viddef.width - (int)(strlen(text) + 1) * 8 * scale;
+	y = 8 * scale;
+	DrawString (x, y, text);
+	// tell ref_soft to clear this part if it lies outside the 3D view
+	SCR_AddDirtyPoint (x, y);
+	SCR_AddDirtyPoint (viddef.width - 1, y + 8 * scale - 1);
 }
 
 /*
@@ -1358,6 +1406,8 @@ void SCR_UpdateScreen (void)
 				SCR_DrawDebugGraph ();
 
 			SCR_DrawPause ();
+
+			SCR_DrawFPS ();
 
 			SCR_DrawConsole ();
 
